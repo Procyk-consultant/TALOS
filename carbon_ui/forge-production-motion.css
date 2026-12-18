@@ -1,0 +1,32 @@
+/* © 2026 P. Procyk. All rights reserved.
+Proprietary and confidential intellectual property of P. Procyk.
+Unauthorized copying or distribution of this file, via any medium, is strictly prohibited. */
+@keyframes bg-drift {
+  from { transform: scale(1); }
+  to { transform: scale(1.035); }
+}
+
+@keyframes emblem-breathe {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes ray-shimmer {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.75; }
+}
+
+@keyframes edge-run {
+  from { background-position: 180% 0; }
+  to { background-position: -80% 0; }
+}
+
+@keyframes twinkle-a {
+  from { opacity: 0.18; }
+  to { opacity: 0.44; }
+}
+
+@keyframes twinkle-b {
+  from { opacity: 0.26; }
+  to { opacity: 0.10; }
+}

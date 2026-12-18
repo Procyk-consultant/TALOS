@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# © 2026 P. Procyk. All rights reserved.
+# Proprietary and confidential intellectual property of P. Procyk.
+# Unauthorized copying or distribution of this file, via any medium, is strictly prohibited.
 import os
 import sys
 

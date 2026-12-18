@@ -1,2 +1,7 @@
-# Optional image verification and conversion
+# © 2026 P. Procyk. All rights reserved.
+# Proprietary and confidential intellectual property of P. Procyk.
+# Unauthorized copying or distribution of this file, via any medium, is strictly prohibited.
+# Qualified CARBON runtime on Windows / Python 3.12
+PySide6==6.7.0
+# Image validation and conversion
 Pillow

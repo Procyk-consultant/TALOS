@@ -1,0 +1,31 @@
+/* © 2026 P. Procyk. All rights reserved.
+Proprietary and confidential intellectual property of P. Procyk.
+Unauthorized copying or distribution of this file, via any medium, is strictly prohibited. */
+/* CARBON — existing approved-contract tokens only. No new values.
+   Contract Articles 4, 6. Raster icon appearance is governed by approved 03,
+   not by recoloring it with these CSS semantic tokens. No production integration. */
+:root {
+  --carbon-white: #FFFFFF;
+  --carbon-ceramic: #F6F7F8;
+  --carbon-cool-ceramic: #E7EBEF;
+  --carbon-neutral-silver: #B7BEC6;
+  --carbon-text-secondary: #475569;
+  --carbon-graphite: #252D36;
+  --carbon-ink: #11161E;
+  --carbon-gold-highlight: #F6E7B4;
+  --carbon-gold-core: #D4AF37;
+  --carbon-gold-depth: #B58C2A;
+  --carbon-gold-text: #63480B;
+  --carbon-operational-cyan: #087B9A;
+  --carbon-decorative-cyan: #22D3EE;
+  --carbon-success: #166534;
+  --carbon-warning: #92400E;
+  --carbon-failure: #B91C1C;
+  --carbon-font-display: Orbitron;
+  --carbon-font-body: Inter;
+  --carbon-font-technical: "JetBrains Mono";
+  --carbon-font-quotation: "Playfair Display";
+  --carbon-backdrop-blur: 0px;
+}
+/* Geometry and motion ranges remain as written in Articles 5 and 10.
+   Do not choose new defaults, gradients, glow values, or effects. */

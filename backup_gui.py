@@ -1,6 +1,6 @@
-# Copyright (c) 2026 P. Procyk. All rights reserved.
+# © 2026 P. Procyk. All rights reserved.
 # Proprietary and confidential intellectual property of P. Procyk.
-# Unauthorized copying or distribution of this file is strictly prohibited.
+# Unauthorized copying or distribution of this file, via any medium, is strictly prohibited.
 """Beginner-friendly Windows control window for the current ChatGPT backup method."""
 import base64
 import datetime
@@ -150,108 +150,20 @@ class BackupWindow:
         self.root.protocol("WM_DELETE_WINDOW", self._close)
 
     def _build(self):
-        root = self.root
-        canvas = tk.Canvas(root, highlightthickness=0, borderwidth=0)
-        scrollbar = ttk.Scrollbar(root, orient="vertical", command=canvas.yview)
-        canvas.configure(yscrollcommand=scrollbar.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
-        outer = ttk.Frame(canvas, padding=18)
-        viewport = canvas.create_window((0, 0), window=outer, anchor="nw")
-        outer.bind("<Configure>", lambda event: canvas.configure(
-            scrollregion=canvas.bbox("all")))
-        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(
-            viewport, width=event.width))
-        self.canvas = canvas
-        ttk.Label(outer, text="ChatGPT Local Backup", font=("Segoe UI", 19, "bold")).pack(anchor="w")
-        ttk.Label(outer, text="Save your conversations and recover their available files locally.").pack(anchor="w", pady=(0, 13))
-        controls = ttk.LabelFrame(outer, text="1. Choose what to back up", padding=12)
-        controls.pack(fill="x")
-        ttk.Label(controls, text="Backup mode").grid(row=0, column=0, sticky="w", pady=5)
-        mode = ttk.Combobox(controls, state="readonly", textvariable=self.mode, values=VISIBLE_MODES, width=44)
-        mode.grid(row=0, column=1, sticky="ew", padx=9)
-        mode.bind("<<ComboboxSelected>>", lambda ev: self._update_mode())
-        ttk.Label(controls, text="Conversation link or ID").grid(row=1, column=0, sticky="w", pady=5)
-        self.single_input = ttk.Entry(controls, textvariable=self.conversation, width=48)
-        self.single_input.grid(row=1, column=1, sticky="ew", padx=9)
-        ttk.Label(controls, text="How many recent conversations?").grid(
-            row=2, column=0, sticky="w", pady=5)
-        self.limit_input = ttk.Entry(controls, textvariable=self.session_count, width=14)
-        self.limit_input.grid(row=2, column=1, sticky="w", padx=9)
-        ttk.Label(controls, text="Default: 250 | Example: 10 | Maximum: 10,000",
-                  foreground="#555555").grid(row=3, column=1, sticky="w", padx=9)
-        controls.columnconfigure(1, weight=1)
-        types = ttk.LabelFrame(outer, text="2. File types to download", padding=12)
-        types.pack(fill="x", pady=(9, 0))
-        ttk.Label(types, text="Raw conversations, transcripts and file references are always preserved.",
-                  foreground="#555555").grid(row=0, column=0, columnspan=3, sticky="w", pady=(0, 7))
-        for position, (key, caption, _extensions) in enumerate(FILE_TYPE_OPTIONS):
-            check = ttk.Checkbutton(types, text=caption, variable=self.file_type_vars[key])
-            check.grid(row=1 + position // 3, column=position % 3,
-                       sticky="w", padx=(0, 12), pady=3)
-            self.file_type_checks.append(check)
-        action_row = 1 + (len(FILE_TYPE_OPTIONS) + 2) // 3
-        ttk.Button(types, text="Select all", command=lambda: self._set_file_types(True)).grid(
-            row=action_row, column=0, sticky="w", pady=(9, 0))
-        ttk.Button(types, text="None (raw and text only)",
-                   command=lambda: self._set_file_types(False)).grid(
-            row=action_row, column=1, sticky="w", pady=(9, 0))
-        account = ttk.LabelFrame(outer, text="3. Authentication (only for online backup)", padding=12)
-        account.pack(fill="x", pady=12)
-        ttk.Label(account, text="ChatGPT access token").grid(row=0, column=0, sticky="w", pady=4)
-        ttk.Entry(account, textvariable=self.token, show="*", width=48).grid(row=0, column=1, sticky="ew", padx=9)
-        ttk.Button(account, text="Token help", command=self._token_help).grid(row=0, column=2, padx=5)
-        self.refresh_token_button = ttk.Button(account, text="Open token page",
-                                               command=self._open_token_page)
-        self.refresh_token_button.grid(row=0, column=3, padx=5)
-        ttk.Checkbutton(account, text="Remember token securely on this Windows account",
-                        variable=self.remember).grid(row=1, column=1, sticky="w", padx=9)
-        ttk.Label(account, text="Never enter your token into chat or save it in a text file.",
-                  foreground="#555555").grid(row=2, column=0, columnspan=2, sticky="w", pady=(8, 0))
-        account.columnconfigure(1, weight=1)
-        actions = ttk.LabelFrame(outer, text="4. Run and control", padding=12)
-        actions.pack(fill="x", pady=(0, 10))
-        bar = ttk.Frame(actions)
-        bar.pack(fill="x")
-        self.go = ttk.Button(bar, text="START BACKUP", command=self._start)
-        self.go.pack(side="left", padx=(0, 8))
-        self.pause_btn = ttk.Button(bar, text="Pause", command=self._pause, state="disabled")
-        self.pause_btn.pack(side="left", padx=(0, 8))
-        self.resume_btn = ttk.Button(bar, text="Resume", command=self._resume, state="disabled")
-        self.resume_btn.pack(side="left", padx=(0, 8))
-        self.stop_btn = ttk.Button(bar, text="Stop safely", command=self._stop, state="disabled")
-        self.stop_btn.pack(side="left")
-        ttk.Label(actions, textvariable=self.progress).pack(anchor="w", pady=(9, 0))
-        self.bar = ttk.Progressbar(actions, mode="determinate", maximum=100)
-        self.bar.pack(fill="x", pady=(6, 0))
-        ttk.Label(outer, textvariable=self.status, wraplength=760).pack(anchor="w", pady=(0, 10))
-        daily = ttk.LabelFrame(outer, text="5. Optional Windows daily backup", padding=12)
-        daily.pack(fill="x", pady=(0, 11))
-        ttk.Label(daily, text="Run each day at").pack(side="left")
-        ttk.Entry(daily, textvariable=self.schedule_time, width=8).pack(side="left", padx=(8, 8))
-        ttk.Button(daily, text="Enable daily backup", command=self._schedule).pack(side="left")
-        ttk.Label(daily, text="PC must be on and signed in.", foreground="#555555").pack(side="left", padx=8)
-        trace = ttk.LabelFrame(outer, text="Live status and troubleshooting (no token saved)", padding=10)
-        trace.pack(fill="both", expand=True)
-        self.log = tk.Text(trace, wrap="word", height=10, bg="#f8f8f8", state="disabled")
-        self.log.pack(fill="both", expand=True)
-        foot = ttk.Frame(outer)
-        foot.pack(fill="x", pady=(9, 0))
-        ttk.Button(foot, text="Export support logs", command=self._export_logs).pack(side="left")
-        ttk.Button(foot, text="Open local backup folder", command=self._open_folder).pack(side="right")
-        self._update_mode()
+        from talos_presentation import TalosPresentation
+        self.presentation = TalosPresentation(self, VISIBLE_MODES, FILE_TYPE_OPTIONS)
 
     def _open_token_page(self):
         """Open the user-requested session page; do not read browser data."""
         try:
             if not webbrowser.open_new_tab(TOKEN_PAGE_URL):
-                messagebox.showinfo("Open token page", TOKEN_PAGE_URL)
+                self.presentation.dialog("showinfo", "Open token page", TOKEN_PAGE_URL)
         except (OSError, ValueError, webbrowser.Error):
-            messagebox.showinfo("Open token page", TOKEN_PAGE_URL)
+            self.presentation.dialog("showinfo", "Open token page", TOKEN_PAGE_URL)
 
     def _offer_token_refresh(self, reason):
         """Ask only when credentials are missing, expired, or rejected."""
-        if messagebox.askyesno("ChatGPT authentication required",
+        if self.presentation.dialog("askyesno", "ChatGPT authentication required",
                                reason + "\n\nOpen the ChatGPT token page?"):
             self._open_token_page()
 
@@ -260,7 +172,7 @@ class BackupWindow:
             value.set(bool(selected))
 
     def _token_help(self):
-        messagebox.showinfo("How to find your session token",
+        self.presentation.dialog("showinfo", "How to find your session token",
             "1. In Chrome, sign in to ChatGPT.\n"
             "2. Open https://chatgpt.com/api/auth/session\n"
             "3. Press Ctrl+F and find accessToken.\n"
@@ -379,7 +291,7 @@ class BackupWindow:
 
     def _start(self):
         if self.worker and self.worker.is_alive():
-            messagebox.showinfo("Already running", "This window already has an active backup.")
+            self.presentation.dialog("showinfo", "Already running", "This window already has an active backup.")
             return
         mode = MODES[self.mode.get()]
         session_limit = None
@@ -387,12 +299,12 @@ class BackupWindow:
             try:
                 session_limit = parse_session_limit(self.session_count.get())
             except ValueError as exc:
-                messagebox.showerror("Invalid conversation count", str(exc))
+                self.presentation.dialog("showerror", "Invalid conversation count", str(exc))
                 self.limit_input.focus_set()
                 return
         cid = parse_conversation_id(self.conversation.get())
         if mode == "single" and not cid:
-            messagebox.showerror("Missing conversation", "Paste the ChatGPT conversation link or ID.")
+            self.presentation.dialog("showerror", "Missing conversation", "Paste the ChatGPT conversation link or ID.")
             return
         typed = self.token.get().strip()
         secret = (token_for_run(typed) if typed else
@@ -412,7 +324,7 @@ class BackupWindow:
                 secure_token("encrypt", secret)
                 self._append("Token saved using Windows account encryption.")
             except Exception as err:
-                messagebox.showerror("Token storage", str(err))
+                self.presentation.dialog("showerror", "Token storage", str(err))
                 return
         if secret:
             self.session_token = secret
@@ -483,9 +395,9 @@ class BackupWindow:
                 self.token.set("")
             msg = schedule_daily(self.schedule_time.get().strip())
             self._append(msg)
-            messagebox.showinfo("Daily backup", msg)
+            self.presentation.dialog("showinfo", "Daily backup", msg)
         except Exception as exc:
-            messagebox.showerror("Cannot enable daily backup", str(exc))
+            self.presentation.dialog("showerror", "Cannot enable daily backup", str(exc))
 
     def _export_logs(self):
         diagnostic = ARCHIVE / "diagnostics"
@@ -503,16 +415,16 @@ class BackupWindow:
                     "conversation transcripts or conversation raw JSON intentionally included. "
                     "Review log contents before sharing.")
             self._append("Support logs exported to " + str(destination))
-            messagebox.showinfo("Diagnostics ready", "Saved to:\n" + str(destination))
+            self.presentation.dialog("showinfo", "Diagnostics ready", "Saved to:\n" + str(destination))
         except OSError as err:
-            messagebox.showerror("Cannot export diagnostics", str(err))
+            self.presentation.dialog("showerror", "Cannot export diagnostics", str(err))
 
     def _open_folder(self):
         os.startfile(ARCHIVE)
 
     def _close(self):
         if self.worker and self.worker.is_alive():
-            if not messagebox.askyesno("Backup running", "Safely stop the backup and close the window?"):
+            if not self.presentation.dialog("askyesno", "Backup running", "Safely stop the backup and close the window?"):
                 return
             self.stop.set()
             self.pause.set()

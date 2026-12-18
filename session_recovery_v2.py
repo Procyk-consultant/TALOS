@@ -1,6 +1,6 @@
-# Copyright (c) 2026 P. Procyk. All rights reserved.
+# © 2026 P. Procyk. All rights reserved.
 # Proprietary and confidential intellectual property of P. Procyk.
-# Unauthorized copying or distribution of this file is strictly prohibited.
+# Unauthorized copying or distribution of this file, via any medium, is strictly prohibited.
 """Faithful *accessible* message and file-reference rendering, separate from binary acquisition.
 
 ROLE: Preserve available conversation messages, tool outputs and downloadable file references.

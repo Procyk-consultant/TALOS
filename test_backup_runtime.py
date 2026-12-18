@@ -1,6 +1,6 @@
-# Copyright (c) 2026 P. Procyk. All rights reserved.
+# © 2026 P. Procyk. All rights reserved.
 # Proprietary and confidential intellectual property of P. Procyk.
-# Unauthorized copying or distribution of this file is strictly prohibited.
+# Unauthorized copying or distribution of this file, via any medium, is strictly prohibited.
 """No-network regression tests. All fixtures are synthetic and isolated."""
 import base64
 import io
@@ -503,8 +503,10 @@ class BackupTests(unittest.TestCase):
         (directory / "raw_dag.json").write_text(json.dumps(source), encoding="utf-8")
         runtime = BackupRuntime(token="fixture", out_dir=self.archive)
         runtime.existing_disk_folders[cid] = str(directory)
-        runtime.process_conversations([{"id": cid, "title": "Artifact fixture",
-                                        "update_time": "2026-10-12T09:00:00Z"}])
+        with patch("asset_recovery._obtain", return_value=(None, "http_403")) as obtain:
+            runtime.process_conversations([{"id": cid, "title": "Artifact fixture",
+                                            "update_time": "2026-10-12T09:00:00Z"}])
+        obtain.assert_called()
         saved = runtime.state["conversations"][cid]
         self.assertFalse(saved["files_extracted"])
         self.assertEqual(saved["generated_artifacts_missing"], 1)

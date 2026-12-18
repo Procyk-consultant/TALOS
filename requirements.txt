@@ -1,0 +1,2 @@
+# Optional image verification and conversion
+Pillow

@@ -1,0 +1,25 @@
+# Default deny: only explicitly reviewed source and documentation.
+/*
+!/.gitignore
+!/backup_gui.py
+!/backup_runtime.py
+!/asset_recovery.py
+!/file_selection.py
+!/chatgpt_projects.py
+!/gpt_inventory.py
+!/local_inventory.py
+!/session_recovery_v2.py
+!/merge_raw_recovery.py
+!/chatgpt_full_extractor.py
+!/START_BACKUP.cmd
+!/BACKUP_DAILY.cmd
+!/VERIFY_BACKUP.cmd
+!/test_backup_runtime.py
+!/test_selective_backup.py
+!/test_asset_recovery.py
+!/test_rich_session_renderer.py
+!/test_merge_recovery.py
+!/README.md
+!/SECURITY.md
+!/requirements.txt
+!/LICENSE

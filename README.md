@@ -1,8 +1,8 @@
-# OwnYourMind
+# TALOS
 
-**Own your knowledge. Keep your independence.**
+**The Eternal Curator — Autonomous Knowledge Collection Engine.**
 
-A proprietary local-first AI conversation backup and portable knowledge archive from Cognitive Industries. This initial source baseline is derived from the existing ChatGPT Local Backup application.
+A proprietary local-first AI conversation backup and portable knowledge archive from Cognitive Industries. TALOS is the knowledge collector for SOVEREIGN KEEP (AES). This initial source baseline is derived from the existing ChatGPT Local Backup application.
 
 ## Current capabilities
 - Selective, full-library and single-conversation backups.

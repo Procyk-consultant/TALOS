@@ -8,7 +8,8 @@ from pathlib import Path
 import webbrowser
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal, Slot, QCoreApplication, QEvent
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import QApplication, QMainWindow, QMessageBox
+from PySide6.QtWidgets import (QApplication, QMainWindow, QMessageBox, QWidget,
+    QVBoxLayout, QHBoxLayout, QFrame, QLabel, QLineEdit, QCheckBox, QPushButton)
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import (QWebEnginePage, QWebEngineProfile,
     QWebEngineSettings, QWebEngineUrlRequestInterceptor)
@@ -56,6 +57,7 @@ class PresentationBridge(QObject):
         self.ui=window.presentation
         self.last=None
         self.busy=False
+        self.authentication=None
     @Slot(result=str)
     def snapshot(self):
         w=self.w
@@ -96,6 +98,7 @@ class PresentationBridge(QObject):
         if language not in ("en","fr") or theme not in native.PALETTES:return
         self.ui.language.set(language);self.ui.theme.set(theme)
         self.ui._apply_language();self.ui._apply_theme();self.ui._persist()
+        if self.authentication:self.authentication.refresh_appearance()
         self.publish()
     @Slot(str,str)
     def command(self,action,config):
@@ -108,7 +111,7 @@ class PresentationBridge(QObject):
             # Fixed callbacks only; the web presentation never receives credentials.
             actions={"start":w._start,"pause":w._pause,"resume":w._resume,"stop":w._stop,
                      "schedule":w._schedule,"logs":w._export_logs,"folder":w._open_folder,
-                     "native":self.show_native,"email":lambda:webbrowser.open("mailto:"+native.EMAIL),
+                     "authentication":self.open_authentication,"email":lambda:webbrowser.open("mailto:"+native.EMAIL),
                      "linkedin":lambda:webbrowser.open(native.LINKEDIN)}
             if action in actions:
                 if action in ("start","pause","resume","stop"):
@@ -120,8 +123,117 @@ class PresentationBridge(QObject):
         finally:
             self.busy=False
             self.publish()
-    def show_native(self):
-        self.w.root.deiconify();self.w.root.lift()
+    def open_authentication(self):
+        if self.authentication:
+            self.authentication.reveal(open_page=True)
+
+class AuthenticationPanel(QFrame):
+    # Native input: credentials never pass through WebChannel, DOM or snapshots.
+    def __init__(self,window,parent):
+        super().__init__(parent)
+        self.w=window
+        self.ui=window.presentation
+        self.setObjectName("authenticationPanel")
+        layout=QVBoxLayout(self)
+        layout.setContentsMargins(18,12,18,12)
+        layout.setSpacing(7)
+        head=QHBoxLayout()
+        self.heading=QLabel()
+        self.heading.setStyleSheet("font-weight:600;font-size:15px")
+        head.addWidget(self.heading)
+        head.addStretch()
+        self.close_button=QPushButton()
+        self.close_button.clicked.connect(self.hide)
+        head.addWidget(self.close_button)
+        layout.addLayout(head)
+        self.label=QLabel()
+        self.token_input=QLineEdit()
+        self.token_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.token_input.setMaxLength(65536)
+        self.label.setBuddy(self.token_input)
+        layout.addWidget(self.label)
+        layout.addWidget(self.token_input)
+        actions=QHBoxLayout()
+        self.remember=QCheckBox()
+        self.remember.setChecked(self.w.remember.get())
+        actions.addWidget(self.remember,1)
+        self.open_button=QPushButton()
+        self.open_button.clicked.connect(self.open_page)
+        actions.addWidget(self.open_button)
+        self.apply_button=QPushButton()
+        self.apply_button.setObjectName("applyToken")
+        self.apply_button.clicked.connect(self.apply)
+        self.token_input.returnPressed.connect(self.apply)
+        actions.addWidget(self.apply_button)
+        layout.addLayout(actions)
+        self.message=QLabel()
+        self.message.setWordWrap(True)
+        layout.addWidget(self.message)
+        self.message_key="Never share your token or save it in a text file."
+        self.refresh_appearance()
+        self.hide()
+
+    def tr_text(self,en,fr=None):
+        return fr if fr and self.ui.language.get()=="fr" else self.ui.tr(en)
+
+    def refresh_appearance(self):
+        c=native.PALETTES[self.ui.theme.get()]
+        self.setStyleSheet(
+            f"QFrame#authenticationPanel{{background:{c['surface']};border-top:1px solid {c['border']};}}"
+            f"QLabel,QCheckBox{{color:{c['text']};background:transparent;}}"
+            f"QLineEdit,QPushButton{{background:{c['inset']};color:{c['text']};"
+            f"border:1px solid {c['border']};border-radius:5px;padding:6px 10px;}}"
+            f"QLineEdit:focus,QPushButton:focus{{border:1px solid {c['focus']};}}"
+            f"QPushButton#applyToken{{background:{c['gold']};color:{c['gold_text']};font-weight:600;}}")
+        self.heading.setText(self.tr_text("Authentication","Authentification"))
+        self.close_button.setText(self.tr_text("Close","Fermer"))
+        self.label.setText(self.tr_text("ChatGPT access token"))
+        self.remember.setText(self.tr_text("Remember token securely on this Windows account"))
+        self.open_button.setText(self.tr_text("Open token page"))
+        self.apply_button.setText(self.tr_text("Apply token","Appliquer le jeton"))
+        self.token_input.setPlaceholderText(self.tr_text("Paste token here","Coller le jeton ici"))
+        self.message.setText(self.ui.tr(self.message_key))
+
+    def set_message(self,en,fr=None):
+        self.message_key=en
+        self.message.setText(self.tr_text(en,fr))
+
+    def reveal(self,open_page=False):
+        self.show()
+        self.raise_()
+        self.token_input.setFocus()
+        if open_page:
+            self.open_page()
+
+    def open_page(self):
+        try:
+            if webbrowser.open_new_tab(original.TOKEN_PAGE_URL):
+                self.set_message("Never share your token or save it in a text file.")
+                return
+        except (OSError,ValueError,webbrowser.Error):
+            pass
+        self.set_message("Could not open browser: "+original.TOKEN_PAGE_URL,
+                         "Impossible d'ouvrir le navigateur : "+original.TOKEN_PAGE_URL)
+
+    def apply(self):
+        value=self.token_input.text().strip()
+        if not value:
+            self.set_message("Enter a token first.","Saisissez d'abord un jeton.")
+            return
+        # Reuse the existing native input and remember preference. The existing
+        # start/schedule callbacks retain responsibility for secure storage.
+        self.w.token.set(value)
+        self.w.remember.set(self.remember.isChecked())
+        self.token_input.clear()
+        self.set_message("Token entered. Start a backup to verify access.",
+                         "Jeton saisi. Demarrez une sauvegarde pour verifier l'acces.")
+        self.hide()
+
+    def require_refresh(self,reason):
+        self.w.token.set("")
+        self.token_input.clear()
+        self.reveal()
+        self.set_message(reason)
 
 class CarbonWindow(QMainWindow):
     def __init__(self,window):
@@ -137,7 +249,15 @@ class CarbonWindow(QMainWindow):
         self.page.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessRemoteUrls,False)
         self.page.settings().setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls,True)
         self.page.settings().setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanOpenWindows,False)
-        self.view=QWebEngineView(self);self.view.setPage(self.page);self.setCentralWidget(self.view)
+        self.view=QWebEngineView(self);self.view.setPage(self.page)
+        self.container=QWidget(self);layout=QVBoxLayout(self.container)
+        layout.setContentsMargins(0,0,0,0);layout.setSpacing(0)
+        layout.addWidget(self.view,1)
+        self.authentication=AuthenticationPanel(window,self.container)
+        layout.addWidget(self.authentication)
+        self.setCentralWidget(self.container)
+        self.bridge.authentication=self.authentication
+        window._offer_token_refresh=self.authentication.require_refresh
         self.channel=QWebChannel(self.page);self.channel.registerObject("talos",self.bridge);self.page.setWebChannel(self.channel)
         window.root.withdraw();window.root.protocol("WM_DELETE_WINDOW",window.root.withdraw)
         self._closing=False
@@ -174,6 +294,8 @@ class CarbonWindow(QMainWindow):
         self.page.deleteLater()
         QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
         try:
+            self.authentication.token_input.clear()
+            self.w.token.set("")
             self.w.session_token=None
             self.w.root.destroy()
         except original.tk.TclError:pass

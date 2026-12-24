@@ -90,6 +90,27 @@ def main():
                 except Exception as exc: fail(exc)
             js(code,done)
         def interaction():
+            # Authentication must stay in the main window; no browser or real
+            # credential access during this offline regression test.
+            with patch.object(c.webbrowser,"open_new_tab",return_value=True) as opened:
+                win.bridge.command("authentication","")
+                opened.assert_called_once_with(c.original.TOKEN_PAGE_URL)
+            assert win.authentication.isVisible()
+            assert not win.w.root.winfo_viewable()
+            assert win.authentication.token_input.echoMode()==c.QLineEdit.EchoMode.Password
+            marker="synthetic-test-input"
+            win.authentication.token_input.setText(marker)
+            win.authentication.remember.setChecked(False)
+            win.authentication.apply()
+            assert win.w.token.get()==marker and not win.w.remember.get()
+            assert not win.authentication.token_input.text()
+            assert marker not in win.bridge.snapshot()
+            assert not win.authentication.isVisible()
+            win.w._offer_token_refresh("Synthetic refresh")
+            assert win.authentication.isVisible() and not win.w.token.get()
+            assert not win.w.root.winfo_viewable()
+            win.authentication.hide()
+            print("AUTHENTICATION PASS",flush=True)
             # Exercise visible navigation and callbacks using synthetic operations.
             js("""(()=>{document.querySelector('#collapse').click();
                 document.querySelector('button[data-page=collection]').click();
